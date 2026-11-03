@@ -54,6 +54,9 @@ describe("release proxy", () => {
     expect(getProxyIconTarget("/proxy/icon/picacomic")?.toString()).toBe(
       "https://raw.githubusercontent.com/ccbkv/PicaComic/4.8.8/ios/Runner/Assets.xcassets/AppIcon.appiconset/AppIcon~ios-marketing.png",
     );
+    expect(getProxyIconTarget("/proxy/icon/zhihu-plus-plus-swift")?.toString()).toBe(
+      "https://github.com/Amadeus1P048596.png",
+    );
     expect(getProxyIconTarget("/proxy/icon/unknown")).toBeUndefined();
   });
 

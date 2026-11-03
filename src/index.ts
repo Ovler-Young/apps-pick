@@ -57,7 +57,7 @@ const PASEO_ICON =
 const PICACOMIC_ICON =
   "https://raw.githubusercontent.com/ccbkv/PicaComic/4.8.8/ios/Runner/Assets.xcassets/AppIcon.appiconset/AppIcon~ios-marketing.png";
 const QYSG_ICON = "https://github.com/autobcb.png";
-const ZHIHU_ICON = "https://github.com/kangyun1994.png";
+const ZHIHU_ICON = "https://github.com/Amadeus1P048596.png";
 
 const ICONS: IconConfig[] = [
   { key: "bangumi", url: BANGUMI_ICON },
