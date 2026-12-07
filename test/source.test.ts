@@ -64,9 +64,13 @@ describe("source endpoint", () => {
       ...releases[0], name: tag, tag_name: tag, published_at: date,
       assets: [{ ...releases[0].assets[0], name: asset, browser_download_url: `https://github.com/pxx917144686/Surge_iOS/releases/download/${tag}/${asset}` }],
     });
-    mockGitHubReleases((url) => Response.json(url.includes("pxx917144686/Surge_iOS") ? [
+    const fetch = mockGitHubReleases((url) => Response.json(url.includes("pxx917144686/Surge_iOS") ? [
       surgeRelease("surge_5.22.1", "2026-09-14T00:00:00Z", "com.nssurge.inc.surge-ios-5.22.1.ipa"),
       surgeRelease("Egern-2.22.0", "2026-11-21T00:00:00Z", "Egern-2.22.0.ipa"),
+      { ...surgeRelease("loon", "2026-10-02T00:00:00Z", "Loon_3.5.1.ipa"), assets: [
+        { ...releases[0].assets[0], name: "Loon_3.5.1.ipa", browser_download_url: "https://github.com/pxx917144686/Surge_iOS/releases/download/loon/Loon_3.5.1.ipa" },
+        { ...releases[0].assets[0], name: "Loon_3.5.2.ipa", browser_download_url: "https://github.com/pxx917144686/Surge_iOS/releases/download/loon/Loon_3.5.2.ipa" },
+      ] },
       surgeRelease("Surge_6.100.0", "2026-11-14T00:00:00Z", "Surge_6.100.0.ipa"),
       surgeRelease("Surge_ios_6.0.1", "2026-11-20T00:00:00Z", "Surge_6.0.1._.ipa"),
     ] : releases));
@@ -76,6 +80,9 @@ describe("source endpoint", () => {
     expect(surge?.versions).toHaveLength(1);
     expect(surge?.versions[0].version).toBe("6.0.1");
     expect(surge?.versions[0].downloadURL).toContain("Surge_6.0.1._.ipa");
+    expect(source.apps.find((app) => app.bundleIdentifier === "com.ruikq.decar")?.versions[0].version).toBe("3.5.2");
+    expect(source.apps.find((app) => app.bundleIdentifier === "com.bytecrossing.Egern")?.versions[0].version).toBe("2.22.0");
+    expect(fetch.mock.calls.filter(([input]) => (input instanceof Request ? input.url : input).includes("pxx917144686/Surge_iOS"))).toHaveLength(1);
   });
 
   it("returns 502 when no configured source can be loaded", async () => {

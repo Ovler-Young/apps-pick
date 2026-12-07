@@ -59,6 +59,8 @@ const PASEO_ICON =
 const PICACOMIC_ICON =
   "https://raw.githubusercontent.com/ccbkv/PicaComic/4.8.8/ios/Runner/Assets.xcassets/AppIcon.appiconset/AppIcon~ios-marketing.png";
 const QYSG_ICON = "https://github.com/autobcb.png";
+const LOON_ICON = "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/92/4e/35/924e359d-e682-7b80-372b-920fdb8c6d6c/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.jpg";
+const EGERN_ICON = "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/42/12/5d/42125db1-6a4f-de58-cf03-72bf8e2e4354/AppIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg";
 const SURGE_ICON = "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/1c/f1/78/1cf1787e-2c50-5a38-390c-6de0bd5d0ef8/AppIconClassic-0-0-1x_U007emarketing-0-7-0-sRGB-85-220.png/512x512bb.jpg";
 const ZHIHU_ICON = "https://github.com/Amadeus1P048596.png";
 
@@ -77,11 +79,25 @@ const ICONS: IconConfig[] = [
   { key: "paseo", url: PASEO_ICON },
   { key: "picacomic", url: PICACOMIC_ICON },
   { key: "qysg", url: QYSG_ICON },
+  { key: "loon", url: LOON_ICON },
+  { key: "egern", url: EGERN_ICON },
   { key: "surge", url: SURGE_ICON },
   { key: "zhihu-plus-plus-swift", url: ZHIHU_ICON },
 ];
 
 const APPS: AppConfig[] = [
+  {
+    name: "Loon", bundleIdentifier: "com.ruikq.decar", developerName: "Loon Lab Limited",
+    iconKey: "loon", iconURL: LOON_ICON, subtitle: "Network toolbox",
+    localizedDescription: "Network toolbox for iOS.", tintColor: "#007AFF", category: "utilities",
+    repo: "pxx917144686/Surge_iOS", minOSVersion: "15.0",
+  },
+  {
+    name: "Egern", bundleIdentifier: "com.bytecrossing.Egern", developerName: "Byte Crossing",
+    iconKey: "egern", iconURL: EGERN_ICON, subtitle: "Network toolbox",
+    localizedDescription: "Network toolbox for iOS.", tintColor: "#007AFF", category: "utilities",
+    repo: "pxx917144686/Surge_iOS", minOSVersion: "18.0",
+  },
   {
     name: "Surge",
     bundleIdentifier: "com.nssurge.inc.surge-ios",
@@ -300,8 +316,9 @@ export default {
 
 async function source(proxyOrigin?: string, githubToken?: string): Promise<Response> {
   try {
+    const releaseRequests = new Map<string, Promise<GitHubRelease[]>>();
     const appResults = await Promise.allSettled(
-      APPS.map((app) => toApp(app, proxyOrigin, githubToken)),
+      APPS.map((app) => toApp(app, releaseRequests, proxyOrigin, githubToken)),
     );
     const apps = appResults.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
 
@@ -336,7 +353,7 @@ async function source(proxyOrigin?: string, githubToken?: string): Promise<Respo
   }
 }
 
-async function toApp(app: AppConfig, proxyOrigin?: string, githubToken?: string) {
+async function toApp(app: AppConfig, releaseRequests: Map<string, Promise<GitHubRelease[]>>, proxyOrigin?: string, githubToken?: string) {
   return {
     name: app.name,
     bundleIdentifier: app.bundleIdentifier,
@@ -348,31 +365,42 @@ async function toApp(app: AppConfig, proxyOrigin?: string, githubToken?: string)
       : app.iconURL,
     tintColor: app.tintColor,
     category: app.category,
-    versions: await getVersions(app, proxyOrigin, githubToken),
+    versions: await getVersions(app, releaseRequests, proxyOrigin, githubToken),
   };
 }
 
 async function getVersions(
   app: AppConfig,
+  releaseRequests: Map<string, Promise<GitHubRelease[]>>,
   proxyOrigin?: string,
   githubToken?: string,
 ): Promise<AppVersion[]> {
-  const releases = await fetchJSON<GitHubRelease[]>(
-    `https://api.github.com/repos/${app.repo}/releases?per_page=30`,
-    githubToken,
-  );
-  const ipaReleases = app.repo === "pxx917144686/Surge_iOS"
-    ? findIpaReleases(
-        releases
-          .filter((release) => /^surge(?:[_.(]|$)/i.test(release.tag_name))
-          .map((release) => ({
-            ...release,
-            assets: release.assets.filter((asset) => /^(?:surge[._-]|com\.nssurge\.inc\.surge-ios)/i.test(asset.name)),
-          }))
-          .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at)),
-        1,
-      )
-    : findIpaReleases(releases);
+  let request = releaseRequests.get(app.repo);
+  if (!request) {
+    request = fetchJSON<GitHubRelease[]>(`https://api.github.com/repos/${app.repo}/releases?per_page=30`, githubToken);
+    releaseRequests.set(app.repo, request);
+  }
+  const releases = await request;
+  let ipaReleases;
+  if (app.repo === "pxx917144686/Surge_iOS") {
+    const prefix = app.name.toLowerCase();
+    const candidates = releases
+      .filter((release) => !release.draft && !release.prerelease && new RegExp(`^${prefix}(?:[_.(-]|$)`, "i").test(release.tag_name))
+      .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
+    ipaReleases = [];
+    for (const release of candidates) {
+      const assetPattern = app.name === "Surge" ? /^(?:surge[._-]|com\.nssurge\.inc\.surge-ios)/i : new RegExp(`^${prefix}[._-]`, "i");
+      const assets = release.assets.filter((asset) => assetPattern.test(asset.name) && /\.ipa$/i.test(asset.name))
+        .sort((a, b) => b.name.localeCompare(a.name, undefined, { numeric: true }));
+      const ipa = assets.find((asset) => /\d+(?:\.\d+){1,3}/.test(asset.name));
+      if (!ipa) continue;
+      const version = release.tag_name.match(/\d+(?:\.\d+){1,3}/)?.[0] ?? ipa.name.match(/\d+(?:\.\d+){1,3}/)![0];
+      ipaReleases.push({ ipa, release, version, shaFile: release.assets.find((asset) => asset.name === `${ipa.name}.sha256`) });
+      break;
+    }
+  } else {
+    ipaReleases = findIpaReleases(releases);
+  }
 
   if (ipaReleases.length === 0) {
     throw new Error(`No IPA releases found for ${app.repo}`);

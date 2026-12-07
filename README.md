@@ -20,7 +20,7 @@ Included sources:
 - [autobcb/qysg](https://github.com/autobcb/qysg)
 - [kangyun1994/zhihu-plus-plus-swift](https://github.com/kangyun1994/zhihu-plus-plus-swift)
 
-The Worker returns the latest five non-draft, non-prerelease IPA releases for each app, except Surge, which uses the newest eligible Surge IPA. It uses the SHA-256 digest reported by GitHub Releases, or a matching `.ipa.sha256` asset when available.
+The Worker returns the latest five non-draft, non-prerelease IPA releases for each app, except Surge, Loon, and Egern, which each use their newest eligible IPA. It uses the SHA-256 digest reported by GitHub Releases, or a matching `.ipa.sha256` asset when available.
 
 Use `/proxy` or `/proxy/` as the AltStore Source URL to route the listed IPA downloads and icons through the Worker. The proxy only accepts configured release assets whose filenames end in `.ipa` or `.ipa.sha256`; it rejects other asset types and arbitrary `.sha256` files. Icon URLs must also be configured. Successful GitHub Releases API responses are cached by the Worker for 15 minutes.
 
