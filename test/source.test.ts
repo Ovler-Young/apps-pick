@@ -66,7 +66,7 @@ describe("source endpoint", () => {
     });
     const fetch = mockGitHubReleases((url) => Response.json(url.includes("pxx917144686/Surge_iOS") ? [
       surgeRelease("surge_5.22.1", "2026-09-14T00:00:00Z", "com.nssurge.inc.surge-ios-5.22.1.ipa"),
-      surgeRelease("Egern-2.22.0", "2026-11-21T00:00:00Z", "Egern-2.22.0.ipa"),
+      surgeRelease("Egern-2.22.0", "2026-11-21T00:00:00Z", "com.bytecrossing.Egern-2.21.0_798_patched.ipa"),
       { ...surgeRelease("loon", "2026-10-02T00:00:00Z", "Loon_3.5.1.ipa"), assets: [
         { ...releases[0].assets[0], name: "Loon_3.5.1.ipa", browser_download_url: "https://github.com/pxx917144686/Surge_iOS/releases/download/loon/Loon_3.5.1.ipa" },
         { ...releases[0].assets[0], name: "Loon_3.5.2.ipa", browser_download_url: "https://github.com/pxx917144686/Surge_iOS/releases/download/loon/Loon_3.5.2.ipa" },
@@ -81,8 +81,24 @@ describe("source endpoint", () => {
     expect(surge?.versions[0].version).toBe("6.0.1");
     expect(surge?.versions[0].downloadURL).toContain("Surge_6.0.1._.ipa");
     expect(source.apps.find((app) => app.bundleIdentifier === "com.ruikq.decar")?.versions[0].version).toBe("3.5.2");
-    expect(source.apps.find((app) => app.bundleIdentifier === "com.bytecrossing.Egern")?.versions[0].version).toBe("2.22.0");
+    expect(source.apps.find((app) => app.bundleIdentifier === "com.bytecrossing.Egern")?.versions[0].version).toBe("2.21.0");
     expect(fetch.mock.calls.filter(([input]) => (input instanceof Request ? input.url : input).includes("pxx917144686/Surge_iOS"))).toHaveLength(1);
+  });
+
+  it("loads later pages of the mixed repository", async () => {
+    const filler = { ...releases[0], tag_name: "unrelated" };
+    const fetch = mockGitHubReleases((url) => {
+      if (!url.includes("pxx917144686/Surge_iOS")) return Response.json(releases);
+      if (new URL(url).searchParams.get("page") === "1") return Response.json(Array(100).fill(filler));
+      return Response.json([{ ...filler, tag_name: "Surge_5.22.0", assets: [{
+        ...releases[0].assets[0], name: "Surge.5_5.23.0_patched.ipa",
+        browser_download_url: "https://github.com/pxx917144686/Surge_iOS/releases/download/Surge_5.22.0/Surge.5_5.23.0_patched.ipa",
+      }] }]);
+    });
+    const response = await worker.fetch(new Request("https://apps-pick.example/"), {});
+    const source = await response.json() as { apps: { bundleIdentifier: string; versions: { version: string }[] }[] };
+    expect(source.apps.find((app) => app.bundleIdentifier === "com.nssurge.inc.surge-ios")?.versions[0].version).toBe("5.23.0");
+    expect(fetch.mock.calls.filter(([input]) => (input instanceof Request ? input.url : input).includes("pxx917144686/Surge_iOS"))).toHaveLength(2);
   });
 
   it("returns 502 when no configured source can be loaded", async () => {

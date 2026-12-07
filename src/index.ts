@@ -1,4 +1,4 @@
-import { findIpaReleases, type GitHubRelease } from "./catalog";
+import { findIpaReleases, findMixedRepoIpa, type GitHubRelease } from "./catalog";
 
 interface AppConfig {
   bundleIdentifier: string;
@@ -87,16 +87,30 @@ const ICONS: IconConfig[] = [
 
 const APPS: AppConfig[] = [
   {
-    name: "Loon", bundleIdentifier: "com.ruikq.decar", developerName: "Loon Lab Limited",
-    iconKey: "loon", iconURL: LOON_ICON, subtitle: "Network toolbox",
-    localizedDescription: "Network toolbox for iOS.", tintColor: "#007AFF", category: "utilities",
-    repo: "pxx917144686/Surge_iOS", minOSVersion: "15.0",
+    name: "Loon",
+    bundleIdentifier: "com.ruikq.decar",
+    developerName: "Loon Lab Limited",
+    iconKey: "loon",
+    iconURL: LOON_ICON,
+    subtitle: "Network toolbox",
+    localizedDescription: "Network toolbox for iOS.",
+    tintColor: "#007AFF",
+    category: "utilities",
+    repo: "pxx917144686/Surge_iOS",
+    minOSVersion: "15.0",
   },
   {
-    name: "Egern", bundleIdentifier: "com.bytecrossing.Egern", developerName: "Byte Crossing",
-    iconKey: "egern", iconURL: EGERN_ICON, subtitle: "Network toolbox",
-    localizedDescription: "Network toolbox for iOS.", tintColor: "#007AFF", category: "utilities",
-    repo: "pxx917144686/Surge_iOS", minOSVersion: "18.0",
+    name: "Egern",
+    bundleIdentifier: "com.bytecrossing.Egern",
+    developerName: "Byte Crossing",
+    iconKey: "egern",
+    iconURL: EGERN_ICON,
+    subtitle: "Network toolbox",
+    localizedDescription: "Network toolbox for iOS.",
+    tintColor: "#007AFF",
+    category: "utilities",
+    repo: "pxx917144686/Surge_iOS",
+    minOSVersion: "18.0",
   },
   {
     name: "Surge",
@@ -377,30 +391,15 @@ async function getVersions(
 ): Promise<AppVersion[]> {
   let request = releaseRequests.get(app.repo);
   if (!request) {
-    request = fetchJSON<GitHubRelease[]>(`https://api.github.com/repos/${app.repo}/releases?per_page=30`, githubToken);
+    request = app.repo === "pxx917144686/Surge_iOS"
+      ? fetchMixedReleases(app.repo, githubToken)
+      : fetchJSON<GitHubRelease[]>(`https://api.github.com/repos/${app.repo}/releases?per_page=30`, githubToken);
     releaseRequests.set(app.repo, request);
   }
   const releases = await request;
-  let ipaReleases;
-  if (app.repo === "pxx917144686/Surge_iOS") {
-    const prefix = app.name.toLowerCase();
-    const candidates = releases
-      .filter((release) => !release.draft && !release.prerelease && new RegExp(`^${prefix}(?:[_.(-]|$)`, "i").test(release.tag_name))
-      .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
-    ipaReleases = [];
-    for (const release of candidates) {
-      const assetPattern = app.name === "Surge" ? /^(?:surge[._-]|com\.nssurge\.inc\.surge-ios)/i : new RegExp(`^${prefix}[._-]`, "i");
-      const assets = release.assets.filter((asset) => assetPattern.test(asset.name) && /\.ipa$/i.test(asset.name))
-        .sort((a, b) => b.name.localeCompare(a.name, undefined, { numeric: true }));
-      const ipa = assets.find((asset) => /\d+(?:\.\d+){1,3}/.test(asset.name));
-      if (!ipa) continue;
-      const version = release.tag_name.match(/\d+(?:\.\d+){1,3}/)?.[0] ?? ipa.name.match(/\d+(?:\.\d+){1,3}/)![0];
-      ipaReleases.push({ ipa, release, version, shaFile: release.assets.find((asset) => asset.name === `${ipa.name}.sha256`) });
-      break;
-    }
-  } else {
-    ipaReleases = findIpaReleases(releases);
-  }
+  const ipaReleases = app.repo === "pxx917144686/Surge_iOS"
+    ? findMixedRepoIpa(releases, app.name)
+    : findIpaReleases(releases);
 
   if (ipaReleases.length === 0) {
     throw new Error(`No IPA releases found for ${app.repo}`);
@@ -421,6 +420,18 @@ async function getVersions(
       minOSVersion: app.minOSVersion,
     })),
   );
+}
+
+async function fetchMixedReleases(repo: string, githubToken?: string): Promise<GitHubRelease[]> {
+  const releases: GitHubRelease[] = [];
+  for (let page = 1; ; page++) {
+    const batch = await fetchJSON<GitHubRelease[]>(
+      `https://api.github.com/repos/${repo}/releases?per_page=100&page=${page}`,
+      githubToken,
+    );
+    releases.push(...batch);
+    if (batch.length < 100) return releases;
+  }
 }
 
 export function createProxyURL(origin: string, githubDownloadURL: string): string {

@@ -53,3 +53,29 @@ function findVersion(release: GitHubRelease): string | undefined {
 
   return release.name?.match(versionPattern)?.[0] ?? release.tag_name.match(versionPattern)?.[0];
 }
+
+export function findMixedRepoIpa(releases: GitHubRelease[], app: string): IpaRelease[] {
+  const tagPattern = new RegExp(`^${app}(?:[_.(-]|$)`, "i");
+  const assetPattern = app === "Surge"
+    ? /^(?:surge[._-]|com\.nssurge\.inc\.surge-ios)/i
+    : app === "Egern" ? /^(?:egern[._-]|com\.bytecrossing\.egern[._-])/i
+    : /^loon[._-]/i;
+  const candidates = releases
+    .filter((release) => !release.draft && !release.prerelease && tagPattern.test(release.tag_name))
+    .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
+
+  for (const release of candidates) {
+    const assets = release.assets.flatMap((ipa) => {
+      if (!assetPattern.test(ipa.name) || !/\.ipa$/i.test(ipa.name)) return [];
+      const match = ipa.name.match(/\d+(?:\.\d+){1,3}/);
+      if (!match) return [];
+      const suffix = ipa.name.slice(match.index! + match[0].length);
+      const build = Number(suffix.match(/^[._-](?:TF)?(\d+)(?:[._-]|$)/i)?.[1] ?? 0);
+      return [{ ipa, version: match[0], build }];
+    });
+    assets.sort((a, b) => b.version.localeCompare(a.version, undefined, { numeric: true }) || b.build - a.build);
+    const selected = assets[0];
+    if (selected) return [{ ...selected, release, shaFile: release.assets.find((asset) => asset.name === `${selected.ipa.name}.sha256`) }];
+  }
+  return [];
+}
