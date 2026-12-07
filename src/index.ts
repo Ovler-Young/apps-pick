@@ -59,6 +59,7 @@ const PASEO_ICON =
 const PICACOMIC_ICON =
   "https://raw.githubusercontent.com/ccbkv/PicaComic/4.8.8/ios/Runner/Assets.xcassets/AppIcon.appiconset/AppIcon~ios-marketing.png";
 const QYSG_ICON = "https://github.com/autobcb.png";
+const SURGE_ICON = "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/1c/f1/78/1cf1787e-2c50-5a38-390c-6de0bd5d0ef8/AppIconClassic-0-0-1x_U007emarketing-0-7-0-sRGB-85-220.png/512x512bb.jpg";
 const ZHIHU_ICON = "https://github.com/Amadeus1P048596.png";
 
 const ICONS: IconConfig[] = [
@@ -76,10 +77,24 @@ const ICONS: IconConfig[] = [
   { key: "paseo", url: PASEO_ICON },
   { key: "picacomic", url: PICACOMIC_ICON },
   { key: "qysg", url: QYSG_ICON },
+  { key: "surge", url: SURGE_ICON },
   { key: "zhihu-plus-plus-swift", url: ZHIHU_ICON },
 ];
 
 const APPS: AppConfig[] = [
+  {
+    name: "Surge",
+    bundleIdentifier: "com.nssurge.inc.surge-ios",
+    developerName: "NSSurge Inc.",
+    iconKey: "surge",
+    iconURL: SURGE_ICON,
+    subtitle: "Network toolbox",
+    localizedDescription: "Network toolbox for iOS.",
+    tintColor: "#007AFF",
+    category: "utilities",
+    repo: "pxx917144686/Surge_iOS",
+    minOSVersion: "17.0",
+  },
   {
     name: "APP",
     bundleIdentifier: "com.pxx917144686.App",
@@ -346,7 +361,18 @@ async function getVersions(
     `https://api.github.com/repos/${app.repo}/releases?per_page=30`,
     githubToken,
   );
-  const ipaReleases = findIpaReleases(releases);
+  const ipaReleases = app.repo === "pxx917144686/Surge_iOS"
+    ? findIpaReleases(
+        releases
+          .filter((release) => /^surge(?:[_.(]|$)/i.test(release.tag_name))
+          .map((release) => ({
+            ...release,
+            assets: release.assets.filter((asset) => /^(?:surge[._-]|com\.nssurge\.inc\.surge-ios)/i.test(asset.name)),
+          }))
+          .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at)),
+        1,
+      )
+    : findIpaReleases(releases);
 
   if (ipaReleases.length === 0) {
     throw new Error(`No IPA releases found for ${app.repo}`);

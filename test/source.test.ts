@@ -59,6 +59,25 @@ describe("source endpoint", () => {
     expect(source.featuredApps).toEqual(source.apps.map((app) => app.bundleIdentifier));
   });
 
+  it("selects the newest Surge IPA by publication date", async () => {
+    const surgeRelease = (tag: string, date: string, asset: string) => ({
+      ...releases[0], name: tag, tag_name: tag, published_at: date,
+      assets: [{ ...releases[0].assets[0], name: asset, browser_download_url: `https://github.com/pxx917144686/Surge_iOS/releases/download/${tag}/${asset}` }],
+    });
+    mockGitHubReleases((url) => Response.json(url.includes("pxx917144686/Surge_iOS") ? [
+      surgeRelease("surge_5.22.1", "2026-09-14T00:00:00Z", "com.nssurge.inc.surge-ios-5.22.1.ipa"),
+      surgeRelease("Egern-2.22.0", "2026-11-21T00:00:00Z", "Egern-2.22.0.ipa"),
+      surgeRelease("Surge_6.100.0", "2026-11-14T00:00:00Z", "Surge_6.100.0.ipa"),
+      surgeRelease("Surge_ios_6.0.1", "2026-11-20T00:00:00Z", "Surge_6.0.1._.ipa"),
+    ] : releases));
+    const response = await worker.fetch(new Request("https://apps-pick.example/"), {});
+    const source = await response.json() as { apps: { bundleIdentifier: string; versions: { version: string; downloadURL: string }[] }[] };
+    const surge = source.apps.find((app) => app.bundleIdentifier === "com.nssurge.inc.surge-ios");
+    expect(surge?.versions).toHaveLength(1);
+    expect(surge?.versions[0].version).toBe("6.0.1");
+    expect(surge?.versions[0].downloadURL).toContain("Surge_6.0.1._.ipa");
+  });
+
   it("returns 502 when no configured source can be loaded", async () => {
     mockGitHubReleases(() => new Response("Unavailable", { status: 503 }));
 
@@ -76,7 +95,7 @@ describe("source endpoint", () => {
 
     expect(response.status).toBe(200);
     expect(await response.text()).not.toContain("test-token");
-    expect(fetch).toHaveBeenCalledTimes(14);
+    expect(fetch).toHaveBeenCalledTimes(15);
     for (const [, init] of fetch.mock.calls) {
       expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer test-token");
     }
