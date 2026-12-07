@@ -4,6 +4,7 @@ Cloudflare Worker that serves an [AltStore Source](https://faq.altstore.io/distr
 
 Included sources:
 
+- [pxx917144686/APP](https://github.com/pxx917144686/APP)
 - [czy0729/Bangumi](https://github.com/czy0729/Bangumi)
 - [Lingyan000/fluxdo](https://github.com/Lingyan000/fluxdo)
 - [1wc10086/Han1mePlus](https://github.com/1wc10086/Han1mePlus)

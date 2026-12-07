@@ -35,6 +35,8 @@ interface Env {
   GITHUB_TOKEN?: string;
 }
 
+const APP_ICON =
+  "https://raw.githubusercontent.com/pxx917144686/APP/3.0.9/APP/Resources/AppIcons/AppIcon1024x1024.png";
 const BANGUMI_ICON =
   "https://raw.githubusercontent.com/czy0729/Bangumi/master/ios/Bangumi/Images.xcassets/AppIcon.appiconset/ItunesArtwork%402x.png";
 const FLUXDO_ICON =
@@ -60,6 +62,7 @@ const QYSG_ICON = "https://github.com/autobcb.png";
 const ZHIHU_ICON = "https://github.com/Amadeus1P048596.png";
 
 const ICONS: IconConfig[] = [
+  { key: "app", url: APP_ICON },
   { key: "bangumi", url: BANGUMI_ICON },
   { key: "fluxdo", url: FLUXDO_ICON },
   { key: "han1me-plus", url: HAN1ME_PLUS_ICON },
@@ -77,6 +80,19 @@ const ICONS: IconConfig[] = [
 ];
 
 const APPS: AppConfig[] = [
+  {
+    name: "APP",
+    bundleIdentifier: "com.pxx917144686.App",
+    developerName: "pxx917144686",
+    iconKey: "app",
+    subtitle: "iOS 应用签名工具",
+    localizedDescription: "在 iOS 设备上下载和签名 IPA 文件。",
+    iconURL: APP_ICON,
+    tintColor: "#4274B7",
+    category: "utilities",
+    repo: "pxx917144686/APP",
+    minOSVersion: "16.4",
+  },
   {
     name: "Bangumi",
     bundleIdentifier: "tv.bangumi.czy0729",
